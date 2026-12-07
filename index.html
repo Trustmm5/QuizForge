@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PaperDrill MCQ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@4.1.1/dist/tesseract.min.js"></script>
+<style>
+:root {
+  --bg: #E4E7E0;
+  --paper: #FBFBF8;
+  --ink: #1C2541;
+  --ink-muted: #5B6478;
+  --accent: #B3261E;
+  --accent-ink: #FBFBF8;
+  --good: #2E7D32;
+  --bad: #B3261E;
+  --rule: #CDD3C4;
+  --shadow: rgba(28, 37, 65, 0.16);
+  --font-display: 'Space Grotesk', 'Arial Narrow', sans-serif;
+  --font-body: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Courier New', monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1512; --paper: #16261D; --ink: #ECE9DD; --ink-muted: #9FB0A2;
+    --accent: #F2C14E; --accent-ink: #16261D; --good: #6CC66C; --bad: #F08A8A;
+    --rule: #2E4036; --shadow: rgba(0,0,0,0.45); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1512; --paper: #16261D; --ink: #ECE9DD; --ink-muted: #9FB0A2;
+  --accent: #F2C14E; --accent-ink: #16261D; --good: #6CC66C; --bad: #F08A8A;
+  --rule: #2E4036; --shadow: rgba(0,0,0,0.45); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body);
+  display: flex; justify-content: center; min-height: 100vh;
+}
+.desk { width: 100%; display: flex; justify-content: center; padding: 2.5rem 1rem; }
+.sheet {
+  width: 100%; max-width: 760px; background: var(--paper); color: var(--ink);
+  border-radius: 10px; box-shadow: 0 18px 40px var(--shadow);
+  padding: 2.25rem clamp(1.1rem, 4vw, 2.75rem) 2rem; position: relative; overflow: hidden;
+}
+.sheet::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: clamp(2.2rem, 10vw, 3.4rem);
+  width: 1px; background: var(--accent); opacity: 0.35;
+}
+.cover { margin-bottom: 1.75rem; }
+.cover-row {
+  display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+  padding-bottom: 0.9rem; border-bottom: 1px dashed var(--rule); margin-bottom: 1.1rem;
+}
+.field { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.field-right { text-align: right; align-items: flex-end; }
+.field-label {
+  font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--ink-muted);
+}
+.field-value { font-family: var(--font-mono); font-size: 0.95rem; color: var(--ink); }
+h1 {
+  font-family: var(--font-display); font-weight: 700; font-size: clamp(1.9rem, 5vw, 2.5rem);
+  letter-spacing: -0.01em; margin: 0 0 0.35rem; text-wrap: balance;
+}
+.tagline { color: var(--ink-muted); font-size: 0.98rem; margin: 0; max-width: 46ch; }
+
+.tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; border-bottom: 1px solid var(--rule); }
+.tab {
+  font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase;
+  background: none; border: none; padding: 0.6rem 0.2rem; margin-right: 1rem; color: var(--ink-muted);
+  cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.tab.active { color: var(--ink); border-bottom-color: var(--accent); }
+
+.panel { display: none; flex-direction: column; gap: 0.9rem; margin-bottom: 1.3rem; }
+.panel.active { display: flex; }
+
+.control { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
+.control-label {
+  font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--ink-muted); display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap;
+}
+.hint { font-family: var(--font-body); text-transform: none; letter-spacing: 0; font-size: 0.78rem; color: var(--ink-muted); opacity: 0.85; }
+
+textarea, input[type="number"] {
+  font-family: var(--font-body); font-size: 0.95rem; color: var(--ink);
+  background: color-mix(in srgb, var(--paper) 92%, var(--ink) 8%);
+  border: 1px solid var(--rule); border-radius: 6px; padding: 0.6rem 0.7rem; width: 100%; min-width: 0;
+}
+textarea { resize: vertical; line-height: 1.6; }
+textarea:focus, input[type="number"]:focus { outline: none; border-color: var(--accent); }
+
+.dropzone {
+  border: 1.5px dashed var(--rule); border-radius: 8px; padding: 1.4rem 1rem; text-align: center;
+  color: var(--ink-muted); font-size: 0.88rem; cursor: pointer;
+}
+.dropzone:hover { border-color: var(--accent); color: var(--ink); }
+.dropzone input { display: none; }
+.ocr-progress { font-family: var(--font-mono); font-size: 0.78rem; color: var(--ink-muted); }
+.ocr-progress .bar { height: 6px; border-radius: 999px; background: var(--rule); overflow: hidden; margin-top: 0.3rem; }
+.ocr-progress .fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.15s ease; }
+
+.row { display: flex; gap: 1rem; flex-wrap: wrap; align-items: end; }
+.control-narrow { width: 7rem; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.3rem; }
+.btn {
+  font-family: var(--font-body); font-weight: 600; font-size: 0.88rem; padding: 0.65rem 1.15rem;
+  border-radius: 7px; border: 1px solid transparent; cursor: pointer;
+}
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover:not(:disabled) { filter: brightness(1.05); }
+.btn.ghost { background: transparent; border-color: var(--rule); color: var(--ink); }
+.btn.ghost:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.btn.text { background: transparent; border: none; color: var(--ink-muted); padding: 0.65rem 0.4rem; text-decoration: underline; text-underline-offset: 2px; }
+
+.score-wrap { margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.8rem; }
+.score-wrap .score { font-family: var(--font-mono); font-size: 0.85rem; color: var(--ink-muted); white-space: nowrap; }
+.progress-track { flex: 1; height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--paper) 80%, var(--ink) 20%); overflow: hidden; min-width: 0; }
+.progress-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.25s ease; }
+
+.quiz-list { display: flex; flex-direction: column; gap: 1.5rem; }
+.q-block { border-bottom: 1px solid var(--rule); padding-bottom: 1.2rem; }
+.q-block:last-child { border-bottom: none; }
+.q-stem { font-size: 0.97rem; line-height: 1.6; margin-bottom: 0.7rem; }
+.q-stem .q-num { font-family: var(--font-mono); color: var(--ink-muted); margin-right: 0.4rem; }
+.q-stem .blank { border-bottom: 2px solid var(--accent); padding: 0 0.3rem; font-weight: 600; }
+.opt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.opt {
+  display: flex; align-items: center; gap: 0.6rem; text-align: left;
+  font-family: var(--font-body); font-size: 0.92rem; color: var(--ink);
+  background: color-mix(in srgb, var(--paper) 94%, var(--ink) 6%);
+  border: 1px solid var(--rule); border-radius: 7px; padding: 0.55rem 0.8rem; cursor: pointer; width: 100%;
+}
+.opt:hover:not(:disabled) { border-color: var(--accent); }
+.opt:disabled { cursor: default; }
+.opt .opt-letter {
+  font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-muted);
+  border: 1px solid var(--rule); border-radius: 50%; width: 1.4rem; height: 1.4rem;
+  display: flex; align-items: center; justify-content: center; flex: none;
+}
+.opt.correct { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--paper) 86%); }
+.opt.correct .opt-letter { border-color: var(--good); color: var(--good); }
+.opt.wrong { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, var(--paper) 88%); }
+.opt.wrong .opt-letter { border-color: var(--bad); color: var(--bad); }
+.answer-note { font-family: var(--font-mono); font-size: 0.78rem; margin-top: 0.5rem; color: var(--ink-muted); }
+.answer-note.correct { color: var(--good); }
+.answer-note.wrong { color: var(--bad); }
+
+.empty-note { color: var(--ink-muted); font-size: 0.9rem; font-style: italic; }
+.error-note { color: var(--bad); font-size: 0.85rem; }
+
+.sheet-footer {
+  margin-top: 1.8rem; padding-top: 0.9rem; border-top: 1px dashed var(--rule);
+  font-size: 0.76rem; color: var(--ink-muted); text-align: center;
+}
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 460px) {
+  .sheet::before { left: 1.3rem; }
+  .row { flex-direction: column; align-items: stretch; }
+  .control-narrow { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .progress-fill, .ocr-progress .fill { transition: none; } }
+</style>
+</head>
+<body>
+
+<div class="desk">
+  <main class="sheet">
+    <header class="cover">
+      <div class="cover-row">
+        <div class="field">
+          <span class="field-label">Candidate</span>
+          <span class="field-value" id="candidateName">Sunny</span>
+        </div>
+        <div class="field field-right">
+          <span class="field-label">Date</span>
+          <span class="field-value mono" id="todayDate">—</span>
+        </div>
+      </div>
+      <h1>PaperDrill MCQ</h1>
+      <p class="tagline">Add your syllabus as text or a photo. Get a multiple-choice quiz built from it, with answers.</p>
+    </header>
+
+    <div class="tabs">
+      <button class="tab active" id="tabText" type="button">Paste text</button>
+      <button class="tab" id="tabImage" type="button">Upload image</button>
+    </div>
+
+    <section class="panel active" id="panelText">
+      <label class="control">
+        <span class="control-label">Syllabus or notes <span class="hint">paste as much real content as you have — paragraphs work better than a bare topic list</span></span>
+        <textarea id="textInput" rows="8" spellcheck="false">The Uttarakhand statehood movement gained momentum through the 1990s, culminating in the formation of Uttarakhand as India's 27th state on 9 November 2000. The movement drew on decades of regional grievances, including demands for separate administration raised as early as the 1950s. Fundamental Rights in the Indian Constitution are enshrined in Part III, covering Articles 12 to 35, and are justiciable, meaning citizens can approach the courts if these rights are violated. Chemical kinetics is the branch of physical chemistry concerned with the rates of chemical reactions, and the rate of a reaction generally increases with temperature because more molecules gain the activation energy needed to react. Animals in the phylum Chordata are characterized by the presence of a notochord, a dorsal nerve cord, and pharyngeal slits at some stage of their development.</textarea>
+        <span class="hint">Example content shown — replace it with your own, then generate.</span>
+      </label>
+    </section>
+
+    <section class="panel" id="panelImage">
+      <label class="dropzone" id="dropzone">
+        <input type="file" id="imageInput" accept="image/*" multiple>
+        <span id="dropzoneLabel">Click to choose one or more photos of your notes or textbook pages</span>
+      </label>
+      <div class="ocr-progress" id="ocrProgress" hidden>
+        <span id="ocrStatus">Reading image…</span>
+        <div class="bar"><div class="fill" id="ocrFill"></div></div>
+      </div>
+      <label class="control">
+        <span class="control-label">Extracted text <span class="hint">check it over and fix any OCR mistakes before generating</span></span>
+        <textarea id="ocrText" rows="8" spellcheck="false" placeholder="Extracted text from your images will appear here once OCR finishes."></textarea>
+      </label>
+      <p class="error-note" id="ocrError" hidden></p>
+    </section>
+
+    <div class="row">
+      <label class="control control-narrow">
+        <span class="control-label">Questions</span>
+        <input type="number" id="numQuestions" min="3" max="25" value="8" inputmode="numeric">
+      </label>
+    </div>
+
+    <div class="actions">
+      <button id="generateBtn" class="btn primary" type="button">Generate MCQs</button>
+      <button id="regenerateBtn" class="btn ghost" type="button" hidden>New set from same text</button>
+      <button id="revealBtn" class="btn text" type="button" hidden>Reveal all answers</button>
+    </div>
+
+    <section class="score-wrap" id="scoreWrap" hidden>
+      <span class="score" id="scoreText">0 / 0 answered</span>
+      <div class="progress-track"><div class="progress-fill" id="scoreFill"></div></div>
+    </section>
+
+    <section class="quiz-list" id="quizList"></section>
+
+    <footer class="sheet-footer">Everything runs in your browser — your text and images are never uploaded anywhere.</footer>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STOPWORDS = ("a an the of and or but if then else when while for to in on at by with from as is are was were be "
+    + "been being have has had do does did will would shall should may might must can could this that these those it "
+    + "its he she they them his her their our your my we you i not no so than too very just only also into about over "
+    + "under again further once here there all any both each few more most other some such nor own same most because "
+    + "between during before after above below up down out off through between within without").split(/\s+/);
+  var STOP = {};
+  STOPWORDS.forEach(function (w) { STOP[w] = true; });
+
+  var els = {};
+  ["candidateName", "todayDate", "tabText", "tabImage", "panelText", "panelImage",
+   "textInput", "imageInput", "dropzone", "dropzoneLabel", "ocrProgress", "ocrStatus", "ocrFill",
+   "ocrText", "ocrError", "numQuestions", "generateBtn", "regenerateBtn", "revealBtn",
+   "scoreWrap", "scoreText", "scoreFill", "quizList"
+  ].forEach(function (id) { els[id] = document.getElementById(id); });
+
+  var quiz = []; // [{id, prefix, blankText, suffix, options:[{text, correct}], answeredIndex}]
+
+  function todayString() {
+    try { return new Date().toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }); }
+    catch (e) { return ""; }
+  }
+
+  function setTab(which) {
+    var text = which === "text";
+    els.tabText.classList.toggle("active", text);
+    els.tabImage.classList.toggle("active", !text);
+    els.panelText.classList.toggle("active", text);
+    els.panelImage.classList.toggle("active", !text);
+  }
+
+  function activeText() {
+    var onText = els.panelText.classList.contains("active");
+    return onText ? els.textInput.value : els.ocrText.value;
+  }
+
+  // ---------- sentence + term extraction ----------
+
+  function splitSentences(text) {
+    var raw = text.replace(/\s+/g, " ").trim();
+    var parts = raw.split(/(?<=[.?!])\s+(?=[A-Z0-9])/);
+    return parts.map(function (s) { return s.trim(); }).filter(function (s) {
+      var words = s.split(/\s+/).filter(Boolean);
+      return s.length >= 30 && s.length <= 280 && words.length >= 6;
+    });
+  }
+
+  function tokenize(sentence) {
+    var tokens = [];
+    var re = /[A-Za-z][A-Za-z\-']*|\d[\d,.%]*[a-z]?/g;
+    var m;
+    while ((m = re.exec(sentence))) {
+      tokens.push({ text: m[0], start: m.index, end: m.index + m[0].length });
+    }
+    return tokens;
+  }
+
+  function classify(token) {
+    if (/^\d[\d,.%]*[a-z]?$/.test(token)) return "number";
+    if (/^[A-Z][a-zA-Z\-']*$/.test(token) && token.length >= 3) return "proper";
+    if (/^[a-z][a-z\-']*$/.test(token) && token.length >= 6 && !STOP[token.toLowerCase()]) return "term";
+    return null;
+  }
+
+  function bestCandidate(sentence) {
+    var tokens = tokenize(sentence);
+    if (tokens.length < 3) return null;
+    var candidates = [];
+    var i = 1; // skip first token (sentence-initial capitalisation is not meaningful)
+    while (i < tokens.length) {
+      var t = tokens[i];
+      var type = classify(t.text);
+      if (type === "proper") {
+        var j = i + 1;
+        var phrase = t;
+        while (j < tokens.length && classify(tokens[j].text) === "proper" && tokens[j].start - phrase.end <= 1) {
+          phrase = { text: sentence.slice(phrase.start, tokens[j].end), start: phrase.start, end: tokens[j].end };
+          j++;
+        }
+        candidates.push({ type: "proper", start: phrase.start, end: phrase.end, text: phrase.text, score: 3 + (phrase.text.split(/\s+/).length) });
+        i = j;
+        continue;
+      } else if (type === "number") {
+        candidates.push({ type: "number", start: t.start, end: t.end, text: t.text, score: 2 });
+      } else if (type === "term") {
+        candidates.push({ type: "term", start: t.start, end: t.end, text: t.text, score: 1 });
+      }
+      i++;
+    }
+    if (!candidates.length) return null;
+    candidates.sort(function (a, b) { return b.score - a.score; });
+    return candidates[0];
+  }
+
+  function buildPool(text) {
+    var sentences = splitSentences(text);
+    var items = []; // {sentence, candidate}
+    var pools = { proper: {}, number: {}, term: {} };
+    sentences.forEach(function (s) {
+      var c = bestCandidate(s);
+      if (!c) return;
+      items.push({ sentence: s, candidate: c });
+      pools[c.type][c.text] = true;
+    });
+    Object.keys(pools).forEach(function (k) { pools[k] = Object.keys(pools[k]); });
+    return { items: items, pools: pools };
+  }
+
+  function sample(arr, n, exclude) {
+    var copy = arr.filter(function (x) { return x !== exclude; });
+    var out = [];
+    while (out.length < n && copy.length) {
+      var idx = Math.floor(Math.random() * copy.length);
+      out.push(copy.splice(idx, 1)[0]);
+    }
+    return out;
+  }
+
+  function buildDistractors(candidate, pools) {
+    var samePool = pools[candidate.type] || [];
+    var picks = sample(samePool, 3, candidate.text);
+    if (picks.length < 3) {
+      var otherPool = [].concat(pools.proper, pools.number, pools.term)
+        .filter(function (x) { return x !== candidate.text && picks.indexOf(x) === -1; });
+      picks = picks.concat(sample(otherPool, 3 - picks.length, candidate.text));
+    }
+    return picks;
+  }
+
+  function shuffle(arr) {
+    var copy = arr.slice();
+    for (var i = copy.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = copy[i]; copy[i] = copy[j]; copy[j] = tmp;
+    }
+    return copy;
+  }
+
+  function buildQuiz(text, count) {
+    var built = buildPool(text);
+    var items = shuffle(built.items);
+    var usedTerms = {};
+    var out = [];
+    for (var i = 0; i < items.length && out.length < count; i++) {
+      var it = items[i];
+      var key = it.candidate.text.toLowerCase();
+      if (usedTerms[key]) continue;
+      var distractors = buildDistractors(it.candidate, built.pools);
+      if (distractors.length < 1) continue;
+      usedTerms[key] = true;
+      var options = shuffle(distractors.concat([it.candidate.text])).map(function (t) {
+        return { text: t, correct: t === it.candidate.text };
+      });
+      out.push({
+        id: "q" + out.length,
+        prefix: it.sentence.slice(0, it.candidate.start),
+        suffix: it.sentence.slice(it.candidate.end),
+        answer: it.candidate.text,
+        options: options,
+        answeredIndex: -1
+      });
+    }
+    return out;
+  }
+
+  // ---------- rendering ----------
+
+  function escapeHtml(str) {
+    var div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function render() {
+    els.quizList.innerHTML = "";
+    if (!quiz.length) {
+      els.quizList.innerHTML = '<p class="empty-note">Not enough usable sentences were found to build questions. Try pasting more complete sentences (not just a list of topic names).</p>';
+      els.scoreWrap.hidden = true;
+      els.revealBtn.hidden = true;
+      return;
+    }
+    els.scoreWrap.hidden = false;
+    els.revealBtn.hidden = false;
+    var frag = document.createDocumentFragment();
+    quiz.forEach(function (q, qi) {
+      var block = document.createElement("div");
+      block.className = "q-block";
+
+      var stem = document.createElement("p");
+      stem.className = "q-stem";
+      stem.innerHTML = '<span class="q-num">Q' + (qi + 1) + '.</span>' + escapeHtml(q.prefix) +
+        '<span class="blank">_____</span>' + escapeHtml(q.suffix);
+      block.appendChild(stem);
+
+      var list = document.createElement("ul");
+      list.className = "opt-list";
+      q.options.forEach(function (opt, oi) {
+        var li = document.createElement("li");
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "opt";
+        if (q.answeredIndex !== -1) {
+          btn.disabled = true;
+          if (opt.correct) btn.classList.add("correct");
+          else if (oi === q.answeredIndex) btn.classList.add("wrong");
+        }
+        btn.innerHTML = '<span class="opt-letter">' + String.fromCharCode(65 + oi) + '</span><span>' + escapeHtml(opt.text) + '</span>';
+        btn.addEventListener("click", function () { answer(qi, oi); });
+        li.appendChild(btn);
+        list.appendChild(li);
+      });
+      block.appendChild(list);
+
+      if (q.answeredIndex !== -1) {
+        var note = document.createElement("p");
+        var wasCorrect = q.options[q.answeredIndex].correct;
+        note.className = "answer-note " + (wasCorrect ? "correct" : "wrong");
+        note.textContent = wasCorrect ? "Correct." : "Not quite — the answer is \"" + q.answer + "\".";
+        block.appendChild(note);
+      }
+
+      frag.appendChild(block);
+    });
+    els.quizList.appendChild(frag);
+    updateScore();
+  }
+
+  function answer(qi, oi) {
+    if (quiz[qi].answeredIndex !== -1) return;
+    quiz[qi].answeredIndex = oi;
+    render();
+  }
+
+  function updateScore() {
+    var answered = 0, correct = 0;
+    quiz.forEach(function (q) {
+      if (q.answeredIndex !== -1) {
+        answered++;
+        if (q.options[q.answeredIndex].correct) correct++;
+      }
+    });
+    els.scoreText.textContent = correct + " correct / " + answered + " of " + quiz.length + " answered";
+    els.scoreFill.style.width = quiz.length ? Math.round((answered / quiz.length) * 100) + "%" : "0%";
+  }
+
+  function revealAll() {
+    quiz.forEach(function (q) {
+      if (q.answeredIndex === -1) {
+        var correctIdx = q.options.findIndex(function (o) { return o.correct; });
+        q.answeredIndex = correctIdx;
+      }
+    });
+    render();
+  }
+
+  function generate() {
+    var text = activeText();
+    var count = Math.max(3, Math.min(25, parseInt(els.numQuestions.value, 10) || 8));
+    quiz = buildQuiz(text, count);
+    render();
+    els.regenerateBtn.hidden = quiz.length === 0;
+  }
+
+  // ---------- OCR ----------
+
+  function handleFiles(files) {
+    if (!files || !files.length) return;
+    if (typeof Tesseract === "undefined") {
+      els.ocrError.hidden = false;
+      els.ocrError.textContent = "The OCR library didn't load (needs an internet connection). Try again once this page is hosted or you're online.";
+      return;
+    }
+    els.ocrError.hidden = true;
+    els.ocrProgress.hidden = false;
+    els.dropzoneLabel.textContent = "Reading " + files.length + " image" + (files.length > 1 ? "s" : "") + "…";
+
+    var collected = [];
+    var i = 0;
+    function next() {
+      if (i >= files.length) {
+        els.ocrProgress.hidden = true;
+        els.dropzoneLabel.textContent = "Click to choose more photos";
+        var existing = els.ocrText.value.trim();
+        els.ocrText.value = (existing ? existing + "\n\n" : "") + collected.join("\n\n");
+        return;
+      }
+      var file = files[i];
+      els.ocrStatus.textContent = "Reading image " + (i + 1) + " of " + files.length + "…";
+      Tesseract.recognize(file, "eng", {
+        logger: function (m) {
+          if (m.status === "recognizing text") {
+            els.ocrFill.style.width = Math.round(m.progress * 100) + "%";
+          }
+        }
+      }).then(function (result) {
+        collected.push((result.data && result.data.text || "").trim());
+        i++;
+        next();
+      }).catch(function (err) {
+        els.ocrError.hidden = false;
+        els.ocrError.textContent = "Could not read one of the images (" + (err && err.message ? err.message : "unknown error") + "). Skipping it.";
+        i++;
+        next();
+      });
+    }
+    next();
+  }
+
+  // ---------- wiring ----------
+
+  els.tabText.addEventListener("click", function () { setTab("text"); });
+  els.tabImage.addEventListener("click", function () { setTab("image"); });
+  els.imageInput.addEventListener("change", function (e) { handleFiles(e.target.files); });
+  els.generateBtn.addEventListener("click", generate);
+  els.regenerateBtn.addEventListener("click", generate);
+  els.revealBtn.addEventListener("click", revealAll);
+
+  els.todayDate.textContent = todayString();
+})();
+</script>
+</body>
+</html>
